@@ -1,0 +1,1396 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>雪の結晶 切り紙メーカー</title>
+    <style>
+      :root {
+        --ink: #1f2a37;
+        --sub: #5b6775;
+        --line: #c9d2dc;
+        --bg: #f4f6f9;
+        --paper: #fff;
+        --accent: #2f5d8a;
+        --cut: #c0392b;
+        --cutfill: #aab4bf;
+        --sky: #2f5d8a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      header {
+        padding: 14px 24px;
+        border-bottom: 1px solid var(--line);
+        background: #fff;
+      }
+      h1 {
+        font-size: 19px;
+        margin: 0;
+        font-weight: 600;
+      }
+      header p {
+        margin: 4px 0 0;
+        color: var(--sub);
+        font-size: 13px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(280px, 0.8fr) minmax(300px, 1fr) 270px;
+        gap: 16px;
+        padding: 16px 24px;
+        align-items: start;
+      }
+      .panel {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 12px;
+      }
+      .panel h2 {
+        font-size: 14px;
+        margin: 0 0 8px;
+        color: var(--accent);
+      }
+      svg.stage {
+        width: 100%;
+        height: auto;
+        display: block;
+        touch-action: none;
+        user-select: none;
+      }
+      #draw {
+        cursor: crosshair;
+        max-height: 72vh;
+      }
+      button,
+      select {
+        font: inherit;
+        font-size: 13px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: #fff;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      button.primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 6px 0 10px;
+      }
+      .note {
+        font-size: 12px;
+        color: var(--sub);
+        line-height: 1.7;
+        margin: 0;
+      }
+      ol.note {
+        padding-left: 18px;
+      }
+      .panel h2 .hint {
+        font-size: 12px;
+        font-weight: normal;
+        color: var(--sub);
+        margin-left: 8px;
+      }
+      label {
+        font-size: 13px;
+      }
+      @media (max-width: 960px) {
+        main {
+          grid-template-columns: 1fr;
+          padding: 16px;
+        }
+      }
+      footer {
+        padding: 8px 24px 20px;
+        font-size: 12px;
+        color: var(--sub);
+      }
+      #sheet {
+        display: none;
+        page: sheet;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      @page sheet {
+        size: A4 portrait;
+        margin: 0;
+      }
+      @media print {
+        header,
+        main,
+        footer {
+          display: none;
+        }
+        #sheet {
+          display: block;
+        }
+        body {
+          background: #fff;
+        }
+      }
+      #sheet .page {
+        width: 210mm;
+        height: 296mm;
+        position: relative;
+        overflow: hidden;
+      }
+      #sheetArt svg {
+        display: block;
+      }
+      #sheet .strip {
+        position: absolute;
+        left: 10mm;
+        right: 10mm;
+        top: 206mm;
+      }
+      #sheet .strip h1 {
+        font-size: 12pt;
+        margin: 0;
+      }
+      #sheet .rule {
+        font-size: 9pt;
+        margin: 0;
+        color: #c0392b;
+      }
+      #sheet .howto {
+        margin: 1mm 0 2mm;
+      }
+      #sheet .check {
+        font-size: 8pt;
+        margin: 1mm 0 0;
+        color: #1f2a37;
+      }
+      #sheet .steps {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 1.5mm;
+      }
+      #sheet .step {
+        font-size: 7.5pt;
+        line-height: 1.45;
+      }
+      #sheet .step svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      #sheet .step b {
+        color: var(--accent);
+      }
+      #sheet .tips {
+        font-size: 7.5pt;
+        color: #5b6775;
+        margin: 2mm 0 0;
+        line-height: 1.5;
+      }
+      #sheet .credit {
+        font-size: 7pt;
+        color: #666;
+        margin: 1mm 0 0;
+      }
+      .swatch {
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border-radius: 50%;
+      }
+      .swatch.on {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .swatch.none {
+        background: repeating-linear-gradient(
+          45deg,
+          #fff 0 4px,
+          #e3e8ee 4px 8px
+        );
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>雪の結晶 切り紙メーカー</h1>
+      <p>
+        折った紙（30°）に切り抜く形を描くと、ひらいたときの結晶がその場で見られます。折り線つきの
+        A4 シートとして印刷できます。
+      </p>
+    </header>
+    <main>
+      <section class="panel">
+        <h2>図案 <span class="hint">― この中をクリックして描きます</span></h2>
+        <svg id="draw" class="stage" viewBox="-44 -80 62 92"></svg>
+        <ol class="note">
+          <li>
+            クリックで点を置く（紙の外まではみ出してもOK）<br />途中でやめるときは
+            Esc
+          </li>
+          <li>
+            最後に、最初の点（白い丸）をクリックすると形が閉じ、その形が切り抜かれる（Enter
+            でも閉じられる）
+          </li>
+          <li>切り抜きを右クリックすると消せる</li>
+        </ol>
+      </section>
+      <section class="panel">
+        <h2>ひらいた形</h2>
+        <svg id="preview" class="stage" viewBox="-82 -82 164 164"></svg>
+      </section>
+      <section class="panel">
+        <h2>操作</h2>
+        <div class="row">
+          <button id="btnUndo">1つ戻す（Ctrl+Z）</button>
+          <button id="btnClear">全部クリア</button>
+        </div>
+        <h2>ランダムでつくる</h2>
+        <div class="row">
+          <button class="primary" data-random="dendrite">樹枝状ランダム</button>
+          <button class="primary" data-random="star">星形ランダム</button>
+          <button class="primary" data-random="plate">六角形ランダム</button>
+        </div>
+        <p class="note">
+          押すたびに違う模様になります。気に入らなければ「1つ戻す」で前の形に戻れます。ランダムで作成した後に、自分で切り込みを足すこともできます。
+        </p>
+        <br />
+        <p class="note">
+          完全オリジナルで作りたいときは、「全部クリア」してから印刷します。無地の部分に自分で図形を描いて、そのとおりに切ります。
+        </p>
+        <h2>A4 シート（折り線つき）</h2>
+        <p class="note">
+          A4
+          1枚に折り線と切る部分を印刷し、そのまま折って切れます。切る部分は1か所（30°ぶん）だけ濃く示します。カラー印刷なら紙全体に色が付きます。
+        </p>
+        <div class="row" id="swatches"></div>
+        <div class="row">
+          <label>好きな色 <input type="color" id="colorPick" /></label>
+          <label
+            >背景色 <input type="color" id="bgPick" value="#777777"
+          /></label>
+        </div>
+        <div class="row">
+          <label
+            >紙の大きさ
+            <select id="sizePick">
+              <option value="14">14cm 角（A4 から2枚とれる）</option>
+              <option value="15">15cm 角（折り紙と同じ）</option>
+            </select></label
+          >
+        </div>
+        <div class="row">
+          <button class="primary" id="btnSheet">A4 シートを印刷</button>
+        </div>
+        <p class="note">
+          PDF にしたいときは、印刷画面のプリンターで「PDF
+          に保存」を選びます。プリンターがなくても、PDF
+          をコンビニのネットプリントでカラー印刷できます。
+        </p>
+      </section>
+    </main>
+    <footer>企画・監修: さっぽろ雪むすび</footer>
+
+    <section id="sheet">
+      <div class="page">
+        <div id="sheetArt"></div>
+        <div class="strip">
+          <h1>雪の結晶 切り紙シート</h1>
+          <div class="howto">
+            <p class="rule">
+              ぜんぶ「裏へ」折ります（山折り）。色の面を自分に向けたまま、折る部分を向こう側へ回します。
+            </p>
+            <p class="check">
+              折ったあと、見えているのが色の面だけならOK。白い面が見えたら逆向きです。
+            </p>
+          </div>
+          <div class="steps" id="sheetSteps"></div>
+          <p class="tips">
+            折り目は爪でしっかりこする／薄い紙のほうが切りやすい
+          </p>
+          <p class="credit">企画・監修: さっぽろ雪むすび</p>
+        </div>
+      </div>
+    </section>
+
+    <script>
+      (function () {
+        "use strict";
+        const NS = "http://www.w3.org/2000/svg";
+        const BASE = 75;
+        const D2R = Math.PI / 180;
+        const ROT = -90;
+        const RC = BASE * Math.cos(30 * D2R);
+        const STORE = "kirigami-crystal-v1";
+
+        const P = (r, a) => [
+          +(r * Math.cos(a * D2R)).toFixed(2),
+          +(-r * Math.sin(a * D2R)).toFixed(2),
+        ];
+
+        const rnd = (a, b) => a + Math.random() * (b - a);
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        const round = (p) => p.map((q) => [+q[0].toFixed(2), +q[1].toFixed(2)]);
+        const Bp = (t, o) => [
+          t * Math.cos(30 * D2R) + o * 0.5,
+          -t * Math.sin(30 * D2R) + o * 0.866,
+        ];
+
+        function spots(n, lo, hi, gap) {
+          const out = [];
+          for (let tries = 0; out.length < n && tries < 200; tries++) {
+            const x = rnd(lo, hi);
+            if (out.every((v) => Math.abs(v - x) >= gap)) out.push(x);
+          }
+          return out.sort((a, b) => a - b);
+        }
+
+        const hexE = (r, s) => [r - 0.25 * r * s, -0.433 * r * s];
+        const ridge = (r, t, f1, f2) => {
+          f2 = Math.min(f2, 1 - 5.5 / r);
+          return round([
+            hexE(r, f1),
+            hexE(r, f2),
+            hexE(r + t, f2),
+            hexE(r + t, f1),
+          ]);
+        };
+        const ribA = (x1, x2, t) =>
+          round([
+            [x1, 2],
+            [x2, 2],
+            [x2, -t],
+            [x1, -t],
+          ]);
+        const ribB = (t1, t2, t) =>
+          round([Bp(t1, -2), Bp(t2, -2), Bp(t2, t), Bp(t1, t)]);
+        const hexHole = (r) =>
+          round([[-2, 2], [r + 1.15, 2], hexE(r, 1.3), [-2, -3]]);
+        const lobeHole = (x, r) =>
+          round([
+            [x - r - 1.15, 2],
+            [x + r + 1.15, 2],
+            [x + r / 2, -0.866 * r],
+            [x - r / 2, -0.866 * r],
+          ]);
+        const armCut = (c, w, mid) =>
+          round([
+            hexE(c, 1.3),
+            [c - 0.577 * w, -w],
+            ...mid,
+            [80, 0],
+            [90, -60],
+          ]);
+
+        function sideBranches(x, x1, w, bw, gapLo, gapHi, k, end) {
+          const q = [];
+          while (x < x1) {
+            const room = (0.577 * x - w - 2) / 0.577;
+            const L = Math.min(room * k, (end - x) * 1.1);
+            if (L > 2.5) {
+              const tip = [x + L * 0.5, -w - L * 0.866];
+              q.push([x, -w], tip, [tip[0] + bw, tip[1]], [x + bw, -w]);
+            }
+            x += bw + rnd(gapLo, gapHi);
+          }
+          return q;
+        }
+
+        const lobe = (xc, R, w) => [
+          [xc - R + 0.577 * w, -w],
+          [xc - R / 2, -0.866 * R],
+          [xc + R / 2, -0.866 * R],
+          [xc + R, 0],
+        ];
+        const lobeFit = (xc, R) =>
+          Math.min(R, (0.577 * xc - 1.5) / 1.155, 74 - xc);
+
+        function armEnd(w, lobeChance, xcLo, xcHi, rLo, rHi, ptLo, ptHi) {
+          if (Math.random() < lobeChance) {
+            const xc = rnd(xcLo, xcHi),
+              R = lobeFit(xc, rnd(rLo, rHi));
+            return { end: xc - R, tail: lobe(xc, R, w), xc, R };
+          }
+          const end = rnd(ptLo, ptHi);
+          return {
+            end,
+            tail: [
+              [end, -w],
+              [end + w * 1.2, 0],
+            ],
+          };
+        }
+
+        function centerCuts(cuts, c, w, ridgeChance = 0.7) {
+          const edge = c - 0.577 * w - 6;
+          const t = rnd(2.5, 3);
+          const hole = Math.random() < 0.5 ? rnd(2, 5) : 0;
+          const lo = Math.max(8, hole ? hole + 7 : 0),
+            hi = edge - t;
+          if (hi >= lo && Math.random() < ridgeChance) {
+            cuts.push(ridge(rnd(lo, hi), t, -0.05, rnd(0.75, 0.85)));
+            if (hole) cuts.push(hexHole(hole));
+          } else if (hole && edge - 1.15 >= 2)
+            cuts.push(hexHole(Math.min(hole, edge - 1.15)));
+        }
+
+        function randPlate() {
+          const cuts = [];
+          const t1 = rnd(2.5, 3.5),
+            t2 = rnd(2.5, 3.5);
+          const r1 = rnd(26, 36),
+            r2 = rnd(r1 + t1 + 14, 57);
+          cuts.push(ridge(r1, t1, -0.05, rnd(0.7, 0.85)));
+          const outer = true;
+          if (outer) cuts.push(ridge(r2, t2, -0.05, rnd(0.7, 0.85)));
+          const a1 = r1 + t1 + 8,
+            a2 = r2 - 8;
+          if (outer && a2 - a1 >= 10) {
+            if (Math.random() < 0.6) cuts.push(ribA(a1, a2, rnd(1.4, 2)));
+            else if (Math.random() < 0.5 && (a2 - a1) * 0.866 >= 10)
+              cuts.push(ribB(a1 * 0.866, a2 * 0.866, rnd(1.4, 2)));
+          }
+          if (Math.random() < 0.5)
+            cuts.push(hexHole(rnd(4, Math.min(10, r1 - 10))));
+          if (Math.random() < 0.6)
+            cuts.push(
+              round([Bp(RC - rnd(4, 9), -1), Bp(80, -1), Bp(80, rnd(3, 6))]),
+            );
+          if (Math.random() < 0.4)
+            cuts.push(
+              round([
+                [75 - rnd(3, 7), 1],
+                [82, 1],
+                [82, -rnd(3, 6)],
+              ]),
+            );
+          return cuts;
+        }
+
+        function randStellar() {
+          const w = rnd(4, 7),
+            c = Math.max(rnd(9, 18), w * 2.6),
+            bw = rnd(4, 5.5);
+          const e = armEnd(w, 0.8, 50, 62, 9, 15, 62, 68);
+          const mid =
+            Math.random() < 0.5
+              ? sideBranches(
+                  c + rnd(4, 8),
+                  e.end - bw - 3,
+                  w,
+                  bw,
+                  6,
+                  9,
+                  rnd(0.4, 0.8),
+                  e.end,
+                )
+              : [];
+          const cuts = [armCut(c, w, [...mid, ...e.tail])];
+          centerCuts(cuts, c, w);
+          const ribEnd = e.xc ? e.xc - e.R * 0.3 : e.end - 6;
+          if (w >= 6.5 && ribEnd - c - 2 >= 10 && Math.random() < 0.6)
+            cuts.push(ribA(c + 2, ribEnd, 1.5));
+          else if (e.xc && Math.random() < 0.6)
+            cuts.push(lobeHole(e.xc, e.R * rnd(0.25, 0.4)));
+          return cuts;
+        }
+
+        function randFern() {
+          const w = rnd(3, 4.5),
+            c = Math.max(rnd(6, 10), w * 2.6),
+            bw = rnd(3.5, 5);
+          const e = armEnd(w, 0.3, 60, 66, 6, 9, 64, 71);
+          const mid = sideBranches(
+            c + rnd(3, 6),
+            e.end - bw - 3,
+            w,
+            bw,
+            5,
+            8,
+            rnd(0.75, 1),
+            e.end,
+          );
+          const cuts = [armCut(c, w, [...mid, ...e.tail])];
+          centerCuts(cuts, c, w, 0);
+          return cuts;
+        }
+
+        function randCombo() {
+          const c = rnd(18, 28),
+            w = rnd(3, 4.5),
+            bw = rnd(3.5, 5);
+          const e = armEnd(w, 0.4, 58, 64, 7, 10, 62, 70);
+          const mid = sideBranches(
+            c + rnd(3, 6),
+            e.end - bw - 3,
+            w,
+            bw,
+            6,
+            9,
+            rnd(0.6, 1),
+            e.end,
+          );
+          const cuts = [armCut(c, w, [...mid, ...e.tail])];
+          centerCuts(cuts, c, w, 1);
+          return cuts;
+        }
+
+        const DIR = { up: [0.5, -0.866], back: [-0.5, -0.866] };
+        const SHAPES = [["up"], ["back"]];
+        function strip(path, t) {
+          const h = t / 2,
+            L = [],
+            R = [];
+          const nrm = (a, b) => {
+            const dx = b[0] - a[0],
+              dy = b[1] - a[1],
+              l = Math.hypot(dx, dy);
+            return [-dy / l, dx / l];
+          };
+          path.forEach((p, i) => {
+            const n1 = i > 0 ? nrm(path[i - 1], p) : null,
+              n2 = i < path.length - 1 ? nrm(p, path[i + 1]) : null;
+            let n = n1 && n2 ? [n1[0] + n2[0], n1[1] + n2[1]] : n1 || n2;
+            const k = Math.hypot(n[0], n[1]);
+            n = [n[0] / k, n[1] / k];
+            const s = h / (n[0] * (n1 || n2)[0] + n[1] * (n1 || n2)[1]);
+            L.push([p[0] + n[0] * s, p[1] + n[1] * s]);
+            R.push([p[0] - n[0] * s, p[1] - n[1] * s]);
+          });
+          return round([...L, ...R.reverse()]);
+        }
+        const lineFits = (p, t) =>
+          p[0] * 0.5 + p[1] * 0.866 >= t / 2 + 3 &&
+          RC - (p[0] * 0.866 - p[1] * 0.5) >= t / 2 + 5;
+        function lineCrystal(base) {
+          const region = [[0, 0], ...wedgeEdge()];
+          const apart = (c, k) =>
+            polyDist(clipConvex(c, region), clipConvex(k, region)) >= MIN_GAP;
+          const fits = (c, keep) =>
+            cutArea(c) >= MIN_AREA &&
+            keep.every((k) => apart(c, k)) &&
+            gapsOk([...keep, c]);
+          let keep = [];
+          for (let tries = 0; tries < 20; tries++) {
+            const start = base(),
+              t = rnd(2, 2.6);
+            keep = [...start];
+            const shapes = [pick(SHAPES), pick(SHAPES)].map((sh) => ({
+              sh,
+              len: sh.map(() => rnd(7, 20)),
+            }));
+            spots(Math.floor(rnd(3, 6)), 8, BASE - 6, 7).forEach((x0) => {
+              const { sh, len } = shapes[Math.random() < 0.7 ? 0 : 1];
+              for (let s = 1; s > 0.3; s *= 0.85) {
+                const path = [[x0, 0]];
+                sh.forEach((d, j) => {
+                  const q = path[path.length - 1];
+                  path.push([
+                    q[0] + DIR[d][0] * len[j] * s,
+                    q[1] + DIR[d][1] * len[j] * s,
+                  ]);
+                });
+                if (!path.slice(1).every((p) => lineFits(p, t))) continue;
+                const d0 = DIR[sh[0]];
+                path[0] = [x0 - d0[0] * 4, -d0[1] * 4];
+                const cut = strip(path, t);
+                if (fits(cut, keep)) {
+                  keep.push(cut);
+                  break;
+                }
+              }
+            });
+            if (keep.length >= start.length + 3) break;
+          }
+          if (Math.random() < 0.5) {
+            const h = hexHole(rnd(3, 6));
+            if (fits(h, keep)) keep.push(h);
+          }
+          return keep;
+        }
+        const randLines = () =>
+          lineCrystal(() => {
+            const [cA, cB] = wedgeEdge(),
+              f = rnd(0.3, 0.5);
+            const q = [
+              (cA[0] + (cB[0] - cA[0]) * f) * 1.15,
+              (cA[1] + (cB[1] - cA[1]) * f) * 1.15,
+            ];
+            return [round([Bp(rnd(36, 50), -3), q, Bp(95, -3)])];
+          });
+        const randLinePlate = () =>
+          lineCrystal(() => [
+            ...(Math.random() < 0.5
+              ? [ridge(rnd(26, 40), rnd(2.5, 3), -0.05, rnd(0.7, 0.85))]
+              : []),
+            ...(Math.random() < 0.5
+              ? [
+                  fillCorner(
+                    round([
+                      Bp(RC - rnd(4, 9), -1),
+                      Bp(80, -1),
+                      Bp(80, rnd(3, 6)),
+                    ]),
+                  ),
+                ]
+              : []),
+          ]);
+
+        const GENERATORS = {
+          dendrite: {
+            gens: [
+              [randStellar, 3],
+              [randFern, 3],
+              [randCombo, 2],
+            ],
+            finish: (c) => c,
+          },
+          star: { gens: [[randLines, 1]], finish: fillCorner },
+          plate: {
+            gens: [
+              [randPlate, 1],
+              [randLinePlate, 1],
+            ],
+            finish: fillCorner,
+          },
+        };
+        const MIN_GAP = 5;
+        const cross = (o, a, b) =>
+          (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+        function clipConvex(poly, region) {
+          const sg = Math.sign(
+            region.reduce(
+              (s, p, i) =>
+                s + cross([0, 0], p, region[(i + 1) % region.length]),
+              0,
+            ),
+          );
+          let out = poly;
+          region.forEach((a, i) => {
+            const b = region[(i + 1) % region.length],
+              src = out;
+            out = [];
+            src.forEach((p, k) => {
+              const q = src[(k + 1) % src.length],
+                dp = sg * cross(a, b, p),
+                dq = sg * cross(a, b, q);
+              if (dp >= 0) out.push(p);
+              if (dp >= 0 !== dq >= 0) {
+                const t = dp / (dp - dq);
+                out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+              }
+            });
+          });
+          return out;
+        }
+        function ptSeg(p, a, b) {
+          const dx = b[0] - a[0],
+            dy = b[1] - a[1],
+            L = dx * dx + dy * dy;
+          const t = L
+            ? Math.max(
+                0,
+                Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L),
+              )
+            : 0;
+          return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+        }
+        function segSeg(a, b, c, d) {
+          const d1 = cross(a, b, c),
+            d2 = cross(a, b, d),
+            d3 = cross(c, d, a),
+            d4 = cross(c, d, b);
+          if (d1 > 0 !== d2 > 0 && d3 > 0 !== d4 > 0) return 0;
+          return Math.min(
+            ptSeg(a, c, d),
+            ptSeg(b, c, d),
+            ptSeg(c, a, b),
+            ptSeg(d, a, b),
+          );
+        }
+        function inside(p, poly) {
+          let r = false;
+          poly.forEach((a, i) => {
+            const b = poly[(i + 1) % poly.length];
+            if (
+              a[1] > p[1] !== b[1] > p[1] &&
+              p[0] < a[0] + ((p[1] - a[1]) * (b[0] - a[0])) / (b[1] - a[1])
+            )
+              r = !r;
+          });
+          return r;
+        }
+        function polyDist(A, B, open) {
+          if (inside(A[0], B) && !open) return 0;
+          if (inside(B[0], A)) return 0;
+          let d = Infinity;
+          A.forEach((a, i) => {
+            const a2 = A[(i + 1) % A.length];
+            for (let k = 0; k < B.length - (open ? 1 : 0); k++)
+              d = Math.min(d, segSeg(a, a2, B[k], B[(k + 1) % B.length]));
+          });
+          return d;
+        }
+        const mirA = (p) => [p[0], -p[1]];
+        const mirB = (p) => {
+          const u = [0.866, -0.5],
+            k = 2 * (p[0] * u[0] + p[1] * u[1]);
+          return [k * u[0] - p[0], k * u[1] - p[1]];
+        };
+        const wedgeEdge = () => [
+          [BASE, 0],
+          [RC * Math.cos(30 * D2R), -RC * Math.sin(30 * D2R)],
+        ];
+        const MIN_AREA = 20;
+        function cutArea(c) {
+          const q = clipConvex(c, [[0, 0], ...wedgeEdge()]);
+          return (
+            Math.abs(
+              q.reduce(
+                (s, p, i) => s + cross([0, 0], p, q[(i + 1) % q.length]),
+                0,
+              ),
+            ) / 2
+          );
+        }
+        function gapsOk(cuts) {
+          const edge = wedgeEdge();
+          const region = [[0, 0], ...edge];
+          const parts = cuts
+            .map((c) => clipConvex(c, region))
+            .filter((c) => c.length >= 3);
+          const bad = (d) => d > 0.05 && d < MIN_GAP;
+          for (let i = 0; i < parts.length; i++) {
+            if (bad(polyDist(parts[i], edge, true))) return false;
+            for (let j = 0; j < parts.length; j++) {
+              if (j > i && bad(polyDist(parts[i], parts[j]))) return false;
+              if (
+                j >= i &&
+                (bad(polyDist(parts[i], parts[j].map(mirA))) ||
+                  bad(polyDist(parts[i], parts[j].map(mirB))))
+              )
+                return false;
+            }
+          }
+          return true;
+        }
+
+        function hull(pts) {
+          const q = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+          const half = (list) =>
+            list.reduce((h, p) => {
+              while (
+                h.length > 1 &&
+                cross(h[h.length - 2], h[h.length - 1], p) <= 0
+              )
+                h.pop();
+              return [...h, p];
+            }, []);
+          const lo = half(q),
+            hi = half([...q].reverse());
+          return [...lo.slice(0, -1), ...hi.slice(0, -1)];
+        }
+        function fillCorner(c) {
+          const edge = wedgeEdge(),
+            cA = edge[0],
+            cB = edge[edge.length - 1];
+          const q = clipConvex(c, [[0, 0], ...edge]);
+          if (q.length < 3) return c;
+          const hits = (line) => polyDist(q, line, true) <= 0.05;
+          const onA = hits([[0, 0], cA]),
+            onB = hits([[0, 0], cB]),
+            onO = hits(edge);
+          if (onA && onB) return null;
+          if (!onO) return c;
+          const out = (p) => [p[0] * 1.08, p[1] * 1.08];
+          return round(
+            hull([...c, ...(onA ? [out(cA)] : []), ...(onB ? [out(cB)] : [])]),
+          );
+        }
+
+        function randomCrystal(kind) {
+          const { gens, finish } = GENERATORS[kind];
+          let cuts = null;
+          for (let tries = 0; tries < 60; tries++) {
+            let t = Math.random() * gens.reduce((s, g) => s + g[1], 0);
+            const gen = gens.find((g) => (t -= g[1]) < 0) || gens[0];
+            cuts = gen[0]()
+              .map(finish)
+              .filter((c) => c && cutArea(c) >= MIN_AREA);
+            if (gapsOk(cuts)) return cuts;
+          }
+          return cuts;
+        }
+
+        const state = {
+          cuts: [],
+          color: "#8fc8ea",
+          bg: "#777777",
+          bgSet: false,
+          size: 14,
+        };
+        let cur = [];
+        const hist = [];
+        const commit = () => {
+          hist.push(JSON.stringify(state.cuts));
+          if (hist.length > 50) hist.shift();
+        };
+
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORE) || "null");
+          if (saved && Array.isArray(saved.cuts))
+            ((state.cuts = saved.cuts),
+              (state.color = saved.color || state.color),
+              saved.bgSet &&
+                saved.bg &&
+                ((state.bg = saved.bg), (state.bgSet = true)));
+          if (saved && saved.size === 15) state.size = 15;
+        } catch (e) {
+        }
+
+        function save() {
+          try {
+            localStorage.setItem(STORE, JSON.stringify(state));
+          } catch (e) {
+          }
+        }
+
+        function wedgePath() {
+          const b = [RC * Math.cos(30 * D2R), -RC * Math.sin(30 * D2R)];
+          return `M0 0 L${BASE} 0 L${b[0].toFixed(2)} ${b[1].toFixed(2)} Z`;
+        }
+
+        const pts = (p) => p.map((q) => q.join(",")).join(" ");
+        const SQ = (BASE * 95) / 82;
+
+        const el = (tag, attrs, parent) => {
+          const n = document.createElementNS(NS, tag);
+          for (const k in attrs) n.setAttribute(k, attrs[k]);
+          if (parent) parent.appendChild(n);
+          return n;
+        };
+        const rot = (p, deg) => {
+          const c = Math.cos(deg * D2R),
+            s = Math.sin(deg * D2R);
+          return [p[0] * c - p[1] * s, p[0] * s + p[1] * c];
+        };
+
+        function buildTemplate(svg, opts) {
+          svg.innerHTML = "";
+          const id = opts.id;
+          const defs = el("defs", {}, svg);
+          const cp = el("clipPath", { id: id + "clip" }, defs);
+          el("path", { d: wedgePath() }, cp);
+          const g = el(
+            "g",
+            { transform: `scale(${opts.scale}) rotate(${ROT})` },
+            svg,
+          );
+          el(
+            "path",
+            {
+              d: wedgePath(),
+              fill: paperColor(),
+              stroke: "#2f5d8a",
+              "stroke-width": opts.edge,
+            },
+            g,
+          );
+          const cg = el("g", { "clip-path": `url(#${id}clip)` }, g);
+          state.cuts.forEach((c, i) => {
+            el(
+              "polygon",
+              {
+                points: pts(c),
+                fill: opts.cutFill,
+                stroke: opts.cutStroke,
+                "stroke-width": opts.cutW,
+              },
+              cg,
+            );
+          });
+          if (opts.guides) {
+            state.cuts.forEach((c, i) => {
+              el(
+                "polygon",
+                {
+                  points: pts(c),
+                  fill: "transparent",
+                  "data-i": i,
+                  class: "cut",
+                },
+                cg,
+              );
+            });
+          }
+          const lab = (p, text, size, anchor) => {
+            const q = rot(p, ROT).map((v) => v * opts.scale);
+            const t = el(
+              "text",
+              {
+                x: q[0].toFixed(2),
+                y: q[1].toFixed(2),
+                "font-size": size,
+                "text-anchor": anchor || "middle",
+                fill: "#5b6775",
+              },
+              svg,
+            );
+            t.textContent = text;
+          };
+          lab([0, 0], "▲ 中心", opts.font, "middle");
+          svg.lastChild.setAttribute("dy", opts.font * 1.8);
+          return g;
+        }
+
+        const drawSvg = document.getElementById("draw");
+        const prevSvg = document.getElementById("preview");
+        let drawG = null;
+
+        function renderDraw() {
+          drawG = buildTemplate(drawSvg, {
+            id: "d",
+            scale: 1,
+            guides: true,
+            edge: 0.5,
+            cutFill: state.bg,
+            cutStroke: "#c0392b",
+            cutW: 0.4,
+            font: 3.2,
+          });
+          if (cur.length) {
+            el(
+              "polyline",
+              {
+                points: pts(cur),
+                fill: "none",
+                stroke: "#c0392b",
+                "stroke-width": 0.5,
+              },
+              drawG,
+            );
+            cur.forEach((p, i) =>
+              el(
+                "circle",
+                {
+                  cx: p[0],
+                  cy: p[1],
+                  r: i === 0 ? 1.4 : 0.8,
+                  fill: i === 0 ? "#fff" : "#c0392b",
+                  stroke: "#c0392b",
+                  "stroke-width": 0.4,
+                },
+                drawG,
+              ),
+            );
+          }
+        }
+
+        const CLIP_POLY = [P(0.6, 195), P(150, -0.4), P(150, 30.4)];
+        function crystalMarkup(prefix, color) {
+          color = color || "#fff";
+          const cuts = state.cuts
+            .map((c) => `<polygon points="${pts(c)}"/>`)
+            .join("");
+          let uses = "";
+          for (let k = 0; k < 6; k++) {
+            uses += `<use href="#${prefix}k" transform="rotate(${60 * k})"/>`;
+            uses += `<use href="#${prefix}k" transform="rotate(${60 * k}) rotate(-30) scale(1,-1) rotate(30)"/>`;
+          }
+          const outer = `<polygon points="${pts([0, 1, 2, 3, 4, 5].map((k) => P(BASE, 60 * k)))}" fill="${color}" mask="url(#${prefix}m)"/>`;
+          return (
+            `<defs><clipPath id="${prefix}c"><polygon points="${pts(CLIP_POLY)}"/></clipPath>` +
+            `<g id="${prefix}k" clip-path="url(#${prefix}c)" fill="#000">${cuts}</g>` +
+            `<mask id="${prefix}m" maskUnits="userSpaceOnUse" x="-100" y="-100" width="200" height="200">` +
+            `<rect x="-100" y="-100" width="200" height="200" fill="#fff"/>${uses}</mask></defs>` +
+            `<g transform="rotate(-90)">${outer}</g>`
+          );
+        }
+
+        function renderPreview() {
+          prevSvg.innerHTML =
+            `<rect x="-82" y="-82" width="164" height="164" rx="4" fill="${state.bg}"/>` +
+            crystalMarkup("p", paperColor());
+        }
+
+        function render() {
+          renderDraw();
+          renderPreview();
+          save();
+        }
+
+        function toLocal(evt) {
+          const pt = drawSvg.createSVGPoint();
+          pt.x = evt.clientX;
+          pt.y = evt.clientY;
+          const q = pt.matrixTransform(drawG.getScreenCTM().inverse());
+          return [+q.x.toFixed(2), +q.y.toFixed(2)];
+        }
+
+        function closeCur() {
+          if (cur.length >= 3) {
+            commit();
+            state.cuts.push(cur);
+          }
+          cur = [];
+          render();
+        }
+
+        drawSvg.addEventListener("click", (evt) => {
+          const p = toLocal(evt);
+          if (cur.length >= 3) {
+            const f = cur[0];
+            if (Math.hypot(p[0] - f[0], p[1] - f[1]) < 2.2) {
+              closeCur();
+              return;
+            }
+          }
+          cur.push(p);
+          renderDraw();
+        });
+
+        drawSvg.addEventListener("contextmenu", (evt) => {
+          const t = evt.target;
+          if (t.classList && t.classList.contains("cut")) {
+            evt.preventDefault();
+            commit();
+            state.cuts.splice(+t.getAttribute("data-i"), 1);
+            render();
+          }
+        });
+
+        function undo() {
+          if (cur.length) cur.pop();
+          else if (hist.length) state.cuts = JSON.parse(hist.pop());
+          render();
+        }
+
+        document.addEventListener("keydown", (evt) => {
+          if (evt.key === "Enter") closeCur();
+          else if (evt.key === "Escape") {
+            cur = [];
+            renderDraw();
+          } else if (
+            (evt.ctrlKey || evt.metaKey) &&
+            evt.key.toLowerCase() === "z"
+          ) {
+            evt.preventDefault();
+            undo();
+          }
+        });
+
+        document.getElementById("btnUndo").onclick = undo;
+        document.getElementById("btnClear").onclick = () => {
+          commit();
+          state.cuts = [];
+          cur = [];
+          render();
+        };
+        document.querySelectorAll("[data-random]").forEach(
+          (b) =>
+            (b.onclick = () => {
+              commit();
+              state.cuts = randomCrystal(b.dataset.random);
+              cur = [];
+              render();
+            }),
+        );
+
+        const COLORS = [
+          ["#8fc8ea", "水色"],
+          ["#2f6fb5", "青"],
+          ["#8a6fc0", "紫"],
+          ["#e89ab8", "桃"],
+          ["none", "色なし（自分で塗る）"],
+        ];
+        const SHEET = { cx: 105, cy: 103, half: 70, R: (70 * BASE) / SQ };
+        const setSheetSize = (cm) => {
+          SHEET.half = cm * 5;
+          SHEET.R = (SHEET.half * BASE) / SQ;
+        };
+        const CUT_DARK = "#5f6b78";
+        const paperColor = () =>
+          state.color === "none" ? "#fff" : state.color;
+
+        function sheetArt() {
+          const { cx, cy, half, R } = SHEET,
+            s = R / BASE,
+            col = paperColor(),
+            h = half / s;
+          const wedge = pts([
+            [0, 0],
+            [0, -h],
+            [-h * Math.tan(30 * D2R), -h],
+          ]);
+          let out =
+            `<svg xmlns="${NS}" viewBox="0 0 210 204" width="210mm" height="204mm" font-family="sans-serif">` +
+            `<rect x="${cx - half}" y="${cy - half}" width="${2 * half}" height="${2 * half}" fill="${col}" stroke="#5b6775" stroke-width="0.35"/>` +
+            `<text x="${cx - half}" y="${cy - half - 1.8}" font-size="3.2" fill="#5b6775">✂ この線で切って正方形にする（${state.size}cm × ${state.size}cm。印刷は「実際のサイズ／100%」で）</text>` +
+            `<g transform="translate(${cx},${cy}) scale(${s.toFixed(4)})">` +
+            `<defs><clipPath id="sw"><polygon points="${wedge}"/></clipPath></defs>` +
+            `<g clip-path="url(#sw)"><g transform="rotate(-90)" fill="${CUT_DARK}">` +
+            `<path fill-rule="evenodd" d="M${-h} ${-h}H${h}V${h}H${-h}Z M${pts([0, 1, 2, 3, 4, 5].map((k) => P(BASE, 60 * k)))}Z"/>` +
+            `<g id="wk">${state.cuts.map((c) => `<polygon points="${pts(c)}"/>`).join("")}</g>` +
+            `<use href="#wk" transform="scale(1,-1)"/><use href="#wk" transform="rotate(-30) scale(1,-1) rotate(30)"/>` +
+            `</g></g></g>`;
+          [
+            ["①", [0, 180]],
+            ["②", [120], 0],
+            ["③", [60]],
+            ["④", [90], 0],
+          ].forEach(([n, rays, drawn = 1]) => {
+            rays.forEach((b, i) => {
+              const c = Math.cos(b * D2R),
+                sn = -Math.sin(b * D2R);
+              const t = Math.min(
+                half / Math.max(Math.abs(c), 1e-9),
+                half / Math.max(Math.abs(sn), 1e-9),
+              );
+              const q = (r) => [
+                (cx + r * c).toFixed(2),
+                (cy + r * sn).toFixed(2),
+              ];
+              const r0 = Math.cos(30 * D2R) * R + 8;
+              const [x1, y1] = q(r0),
+                [x2, y2] = q(t),
+                [lx, ly] = q(t - 5);
+              if (drawn)
+                out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="0.35" stroke-dasharray="3 1 0.7 1"/>`;
+              if (!i)
+                out +=
+                  `<circle cx="${lx}" cy="${ly}" r="2.6" fill="#fff" stroke="#8a96a3" stroke-width="0.3"/>` +
+                  `<text x="${lx}" y="${ly}" dy="1.2" font-size="3.6" text-anchor="middle" fill="#1f2a37">${n}</text>`;
+            });
+          });
+          return out + "</svg>";
+        }
+
+        const reflectLine = (p, a) => {
+          const c = Math.cos(2 * a * D2R),
+            sn = Math.sin(2 * a * D2R);
+          return [c * p[0] + sn * p[1], sn * p[0] - c * p[1]];
+        };
+        const sideOf = (p, a) =>
+          Math.cos(a * D2R) * p[1] - Math.sin(a * D2R) * p[0];
+        function clipHalf(poly, a, sign) {
+          const out = [];
+          poly.forEach((p, i) => {
+            const q = poly[(i + 1) % poly.length],
+              dp = sign * sideOf(p, a),
+              dq = sign * sideOf(q, a);
+            if (dp >= 0) out.push(p);
+            if (dp >= 0 !== dq >= 0) {
+              const t = dp / (dp - dq);
+              out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+            }
+          });
+          return out;
+        }
+        function foldBack(layers, a, sign) {
+          const stay = [],
+            move = [];
+          layers.forEach((poly) => {
+            const k = clipHalf(poly, a, -sign),
+              m = clipHalf(poly, a, sign);
+            if (k.length > 2) stay.push(k);
+            if (m.length > 2) move.push(m.map((p) => reflectLine(p, a)));
+          });
+          return move.reverse().concat(stay);
+        }
+
+        function sheetSteps() {
+          const col = paperColor();
+          const S0 = [
+            [
+              [-1, -1],
+              [1, -1],
+              [1, 1],
+              [-1, 1],
+            ],
+          ];
+          const S1 = foldBack(S0, 0, -1),
+            S2 = foldBack(S1, 120, 1),
+            S3 = foldBack(S2, 60, -1),
+            S4 = foldBack(S3, 90, -1);
+          const svgPt = (p) => `${p[0].toFixed(3)},${(-p[1]).toFixed(3)}`;
+          const layers = (L) =>
+            L.map(
+              (poly) =>
+                `<polygon points="${poly.map(svgPt).join(" ")}" fill="${col}" stroke="#5b6775" stroke-width="0.025"/>`,
+            ).join("");
+          const top = `<path d="M0 0 L0 -1 L${(-Math.tan(30 * D2R)).toFixed(3)} -1 Z" fill="${CUT_DARK}"/>`;
+          const line = (a, n) => {
+            const c = Math.cos(a * D2R),
+              sn = Math.sin(a * D2R);
+            return (
+              `<line x1="${(-1.35 * c).toFixed(3)}" y1="${(1.35 * sn).toFixed(3)}" x2="${(1.35 * c).toFixed(3)}" y2="${(-1.35 * sn).toFixed(3)}" stroke="#c0392b" stroke-width="0.035" stroke-dasharray="0.12 0.05 0.03 0.05"/>` +
+              `<text x="${(1.25 * c).toFixed(2)}" y="${(-1.25 * sn - 0.06).toFixed(2)}" font-size="0.32" text-anchor="middle" fill="#c0392b">${n}</text>`
+            );
+          };
+          const arrow = (x1, y1, x2, y2, qx, qy) =>
+            `<path d="M${x1} ${y1} Q${qx} ${qy} ${x2} ${y2}" fill="none" stroke="#c0392b" stroke-width="0.04" stroke-dasharray="0.1 0.06" marker-end="url(#ahs)"/>`;
+          const svg = (body) =>
+            `<svg viewBox="-1.4 -1.55 2.8 3" font-family="sans-serif"><defs><marker id="ahs" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1 L9 5 L0 9 Z" fill="#c0392b"/></marker>${hatch}</defs>${body}</svg>`;
+          const hatch = `<pattern id="hz" patternUnits="userSpaceOnUse" width="0.11" height="0.11" patternTransform="rotate(45)"><rect width="0.11" height="0.11" fill="#fff" fill-opacity="0.45"/><line x1="0" y1="0" x2="0" y2="0.11" stroke="#c0392b" stroke-width="0.03"/></pattern>`;
+          const going = (L, a, sign) => {
+            const parts = L.map((poly) => clipHalf(poly, a, sign)).filter(
+              (q) => q.length > 2,
+            );
+            const all = parts.flat(),
+              c = all.reduce(
+                (m, p) => [m[0] + p[0] / all.length, m[1] + p[1] / all.length],
+                [0, 0],
+              );
+            return (
+              parts
+                .map(
+                  (q) =>
+                    `<polygon points="${q.map(svgPt).join(" ")}" fill="url(#hz)"/>`,
+                )
+                .join("") +
+              `<text x="${c[0].toFixed(3)}" y="${(-c[1] + 0.09).toFixed(3)}" font-size="0.27" font-weight="bold" text-anchor="middle" fill="#c0392b" stroke="#fff" stroke-width="0.07" paint-order="stroke">うしろへ</text>`
+            );
+          };
+          const k = 1.9 / 210;
+          const { cx, cy, half } = SHEET;
+          const a4 =
+            `<rect x="-0.95" y="-1.45" width="1.9" height="${(297 * k).toFixed(3)}" fill="#fff" stroke="#5b6775" stroke-width="0.025"/>` +
+            `<rect x="${(-0.95 + (cx - half) * k).toFixed(3)}" y="${(-1.45 + (cy - half) * k).toFixed(3)}" width="${(2 * half * k).toFixed(3)}" height="${(2 * half * k).toFixed(3)}" fill="${col}" stroke="#c0392b" stroke-width="0.035"/>` +
+            `<path d="M0 ${(-1.45 + cy * k).toFixed(3)} l0 ${(-half * k).toFixed(3)} l${(-half * Math.tan(30 * D2R) * k).toFixed(3)} 0 Z" fill="${CUT_DARK}"/>` +
+            `<text x="0.62" y="0.55" font-size="0.45" text-anchor="middle">✂</text>`;
+          const steps = [
+            [svg(a4), "外の線で切って<b>正方形</b>にする"],
+            [
+              svg(
+                layers(S0) +
+                  top +
+                  going(S0, 0, -1) +
+                  line(0, "①") +
+                  arrow(0.7, 0.75, 0.7, -0.45, 1.3, 0.15),
+              ),
+              "①の線で、下半分を<b>裏へ</b>折る",
+            ],
+            [
+              svg(
+                layers(S1) +
+                  top +
+                  going(S1, 120, 1) +
+                  line(120, "②") +
+                  arrow(-0.85, -0.25, -0.1, -0.8, -0.85, -1.0),
+              ),
+              "②の線で、左側を<b>裏へ</b>折る",
+            ],
+            [
+              svg(
+                layers(S2) +
+                  top +
+                  going(S2, 60, -1) +
+                  line(60, "③") +
+                  arrow(0.85, -0.25, 0.1, -0.8, 0.85, -1.0),
+              ),
+              "③の線で、右側を<b>裏へ</b>折る",
+            ],
+            [
+              svg(
+                layers(S3) +
+                  top +
+                  going(S3, 90, -1) +
+                  line(90, "④") +
+                  arrow(0.4, -0.55, 0.05, -1.05, 0.45, -1.05),
+              ),
+              "④の線で、右半分を<b>裏へ</b>折る",
+            ],
+            [
+              svg(
+                layers(S4) +
+                  top +
+                  `<text x="-0.95" y="-0.95" font-size="0.45" text-anchor="middle">✂</text>`,
+              ),
+              "<b>濃い部分</b>を切り取る（多少ずれても大丈夫）",
+            ],
+            [svg(""), "そっと<b>ひらく</b>"],
+          ];
+          return steps
+            .map(
+              ([art, text], i) =>
+                `<div class="step">${art}<div><b>${i + 1}</b>　${text}</div></div>`,
+            )
+            .join("");
+        }
+
+        function buildSheet() {
+          document.getElementById("sheetArt").innerHTML = sheetArt();
+          document.getElementById("sheetSteps").innerHTML = sheetSteps();
+        }
+
+        const swBox = document.getElementById("swatches");
+        const colorPick = document.getElementById("colorPick");
+        function renderSwatches() {
+          swBox.innerHTML = "";
+          COLORS.forEach(([c, name]) => {
+            const b = document.createElement("button");
+            b.className =
+              "swatch" +
+              (c === "none" ? " none" : "") +
+              (state.color === c ? " on" : "");
+            if (c !== "none") b.style.background = c;
+            b.title = name;
+            b.onclick = () => {
+              state.color = c;
+              renderSwatches();
+              render();
+            };
+            swBox.appendChild(b);
+          });
+          if (state.color !== "none") colorPick.value = state.color;
+        }
+        colorPick.oninput = () => {
+          state.color = colorPick.value;
+          renderSwatches();
+          render();
+        };
+        const bgPick = document.getElementById("bgPick");
+        bgPick.value = state.bg;
+        bgPick.oninput = () => {
+          state.bg = bgPick.value;
+          state.bgSet = true;
+          render();
+        };
+        renderSwatches();
+
+        const sizePick = document.getElementById("sizePick");
+        sizePick.value = String(state.size);
+        setSheetSize(state.size);
+        sizePick.onchange = () => {
+          state.size = Number(sizePick.value);
+          setSheetSize(state.size);
+          save();
+        };
+
+        document.getElementById("btnSheet").onclick = () => {
+          buildSheet();
+          window.print();
+        };
+        window.addEventListener("beforeprint", buildSheet);
+
+        if (!state.cuts.length) state.cuts = randomCrystal("dendrite");
+        render();
+      })();
+    </script>
+  </body>
+</html>
