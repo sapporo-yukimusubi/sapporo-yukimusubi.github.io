@@ -361,8 +361,11 @@
           <label
             >紙の大きさ
             <select id="sizePick">
-              <option value="10">10cm 角（小さめ。モビールなどに）</option>
-              <option value="14">14cm 角（A4 から2枚とれる）</option>
+              <option value="10">10cm 角</option>
+              <option value="11">11cm 角</option>
+              <option value="12">12cm 角</option>
+              <option value="13">13cm 角</option>
+              <option value="14">14cm 角</option>
               <option value="15">15cm 角（折り紙と同じ）</option>
             </select></label
           >
@@ -928,7 +931,7 @@
               saved.bgSet &&
                 saved.bg &&
                 ((state.bg = saved.bg), (state.bgSet = true)));
-          if (saved && [10, 14].includes(saved.size)) state.size = saved.size;
+          if (saved && [10, 11, 12, 13, 14].includes(saved.size)) state.size = saved.size;
           if (saved && saved.showDone === false) state.showDone = false;
         } catch (e) {
         }
