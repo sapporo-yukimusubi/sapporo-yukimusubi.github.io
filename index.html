@@ -325,6 +325,9 @@
       <section class="panel">
         <h2>ひらいた形</h2>
         <svg id="preview" class="stage" viewBox="-82 -82 164 164"></svg>
+        <div class="row">
+          <label><input type="checkbox" id="showMarker" /> 点線</label>
+        </div>
       </section>
       <section class="panel">
         <h2>操作</h2>
@@ -916,6 +919,7 @@
           bgSet: false,
           size: 15,
           showDone: true,
+          showMarker: true,
         };
         let cur = [];
         const hist = [];
@@ -933,6 +937,7 @@
                 ((state.bg = saved.bg), (state.bgSet = true)));
           if (saved && [10, 11, 12, 13, 14].includes(saved.size)) state.size = saved.size;
           if (saved && saved.showDone === false) state.showDone = false;
+          if (saved && saved.showMarker === false) state.showMarker = false;
         } catch (e) {
         }
         function save() {
@@ -974,8 +979,6 @@
             {
               d: wedgePath(),
               fill: paperColor(),
-              stroke: "#2f5d8a",
-              "stroke-width": opts.edge,
             },
             g,
           );
@@ -1006,6 +1009,19 @@
               );
             });
           }
+          el(
+            "path",
+            {
+              d: wedgePath(),
+              fill: "none",
+              stroke: "#000",
+              "stroke-width": opts.edge,
+              "stroke-dasharray": `${opts.edge * 3.2} ${opts.edge * 2.2}`,
+              "stroke-linejoin": "round",
+              "pointer-events": "none",
+            },
+            g,
+          );
           const lab = (p, text, size, anchor) => {
             const q = rot(p, ROT).map((v) => v * opts.scale);
             const t = el(
@@ -1033,7 +1049,7 @@
             id: "d",
             scale: 1,
             guides: true,
-            edge: 0.5,
+            edge: 0.35,
             cutFill: state.bg,
             cutStroke: "#c0392b",
             cutW: 0.4,
@@ -1111,10 +1127,22 @@
             `<g transform="rotate(-90)">${outer}</g>`
           );
         }
+        const wedgeMarker = () =>
+          state.showMarker
+            ? `<g transform="rotate(${ROT})"><path d="${wedgePath()}" fill="none" stroke="#000" stroke-width="0.6" stroke-dasharray="2 1.4" stroke-linejoin="round"/></g>`
+            : "";
+        const showMarker = document.getElementById("showMarker");
+        showMarker.checked = state.showMarker;
+        showMarker.onchange = () => {
+          state.showMarker = showMarker.checked;
+          save();
+          renderPreview();
+        };
         function renderPreview() {
           prevSvg.innerHTML =
             `<rect x="-82" y="-82" width="164" height="164" rx="4" fill="${state.bg}"/>` +
-            crystalMarkup("p", paperColor());
+            crystalMarkup("p", paperColor()) +
+            wedgeMarker();
         }
         function render() {
           renderDraw();
